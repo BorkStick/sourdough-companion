@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sourdough Companion</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🥖 Sourdough Companion</h1>
+            <p class="subtitle">Your guide to creating and nurturing a healthy starter</p>
+            <button class="settings-btn" onclick="toggleSettings()">⚙️ Settings</button>
+        </header>
+
+        <!-- SETTINGS PANEL (hidden by default) -->
+        <div id="settingsPanel" class="settings-panel">
+            <div class="settings-inner">
+
+                <div class="settings-section">
+                    <h3>☁️ Cloud Sync</h3>
+                    <div id="sheetsStatus">
+                        <div style="font-size: 0.9rem; margin-bottom: 10px;">
+                            Status: <strong><span id="syncStatus">Not connected</span></strong>
+                            <span style="font-size: 0.85rem; color: var(--crust); display: block; margin-top: 2px;" id="syncDetails">Connect a Google Sheet to sync across devices</span>
+                        </div>
+                    </div>
+
+                    <div id="sheetsSetup">
+                        <label style="display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px;">Sheet ID:</label>
+                        <input type="text" id="sheetId" placeholder="Paste your Sheet ID..." style="font-family: monospace; margin-bottom: 8px;" />
+                        <details style="margin-bottom: 10px;">
+                            <summary style="cursor: pointer; font-size: 0.85rem; font-weight: 600; color: var(--dark-crust);">Apps Script URL (optional)</summary>
+                            <input type="text" id="scriptUrl" placeholder="https://script.google.com/..." style="font-family: monospace; margin-top: 8px;" />
+                        </details>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button onclick="connectGoogleSheets()" style="font-size: 0.85rem; padding: 8px 14px;">🔗 Connect</button>
+                            <button onclick="testConnection()" style="background: var(--crust); font-size: 0.85rem; padding: 8px 14px;">Test</button>
+                            <button onclick="disconnectSheets()" style="background: #888; font-size: 0.85rem; padding: 8px 14px;">Disconnect</button>
+                        </div>
+                    </div>
+
+                    <div id="sheetsConnected" style="display: none;">
+                        <div style="background: #E8F8E8; padding: 10px 14px; border-radius: 8px; border-left: 3px solid #7A9B76; margin-bottom: 10px; font-size: 0.9rem;">
+                            <strong style="color: #7A9B76;">✅ Connected</strong> —
+                            <a id="sheetLink" href="#" target="_blank" style="color: var(--dark-crust); text-decoration: underline;">Open sheet →</a>
+                        </div>
+                        <div style="font-size: 0.85rem; margin-bottom: 10px;">
+                            Auto-sync: <span id="autoSyncStatus">Manual only</span>
+                            <span id="autoSyncNote" style="display: block; color: var(--dark-crust);"></span>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button onclick="syncNow()" style="background: var(--active); font-size: 0.85rem; padding: 8px 14px;">🔄 Sync</button>
+                            <button onclick="pullFromSheet()" style="background: var(--crust); font-size: 0.85rem; padding: 8px 14px;">⬇️ Pull</button>
+                            <button onclick="pushToSheet()" style="font-size: 0.85rem; padding: 8px 14px;">⬆️ Push</button>
+                            <button onclick="editConnection()" style="background: var(--yeast); font-size: 0.85rem; padding: 8px 14px;">✏️ Edit</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>🔔 Notifications</h3>
+                    <p>Get reminded when it's time to feed your starter. Reminders appear inline with each feeding step.</p>
+                    <div id="notificationStatus">
+                        <div style="font-size: 0.9rem; margin-bottom: 10px;">
+                            Status: <strong><span id="notifStatus">Not enabled</span></strong>
+                        </div>
+                        <button onclick="enableNotifications()" id="enableNotifBtn" style="font-size: 0.85rem; padding: 8px 16px;">🔔 Enable Reminders</button>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h3>💾 Backup & Restore</h3>
+                    <p>Download a local copy of all your data, or restore from a previous backup.</p>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button onclick="downloadBackup()" style="background: var(--crust); font-size: 0.85rem; padding: 8px 14px;">📥 Download</button>
+                        <button onclick="document.getElementById('restoreFile').click()" style="background: var(--crust); font-size: 0.85rem; padding: 8px 14px;">📤 Restore</button>
+                        <input type="file" id="restoreFile" accept=".json" style="display: none;" onchange="restoreBackup(event)" />
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('start', this)">Get Started</button>
+            <button class="tab" onclick="switchTab('feed', this)">Feed & Maintain</button>
+            <button class="tab" onclick="switchTab('schedule', this)">Feeding Schedule</button>
+            <button class="tab" onclick="switchTab('troubleshoot', this)">Troubleshooting</button>
+        </div>
+
+        <!-- GET STARTED TAB -->
+        <div id="start" class="content active">
+
+            <div class="card">
+                <h2><span class="icon">📅</span> Track Your Starter</h2>
+
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Starter Name (optional):</label>
+                <input type="text" id="starterName" placeholder="e.g., Doughvid Bowie, Breadley Cooper, Rise Against..." oninput="saveStarterName(this.value)" />
+
+                <label style="display: block; font-weight: 600; margin-bottom: 8px;">Start Date:</label>
+                <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                    <input type="date" id="startDate" style="flex: 1; min-width: 200px; margin-bottom: 0;" />
+                    <button onclick="setStartDate()" style="white-space: nowrap;">Set Date</button>
+                    <button onclick="clearStartDate()" style="background: #888; white-space: nowrap;">Clear</button>
+                </div>
+
+                <div id="progressTracker" style="display: none; margin-top: 24px;">
+                    <div style="background: linear-gradient(135deg, var(--cream) 0%, white 100%); padding: 24px; border-radius: 12px; border: 2px solid var(--crust);">
+                        <div id="starterNameDisplay" style="text-align: center; font-family: 'Crimson Pro', serif; font-size: 1.5rem; font-weight: 600; color: var(--crust); margin-bottom: 12px; font-style: italic;"></div>
+
+                        <div style="text-align: center; margin-bottom: 20px;">
+                            <div style="font-family: 'Crimson Pro', serif; font-size: 3rem; font-weight: 700; color: var(--dark-crust);" id="currentDay">Day 1</div>
+                            <div style="font-size: 1.1rem; color: var(--crust); font-weight: 600; margin-top: 8px;" id="dayStatus">Initial Mix</div>
+                        </div>
+
+                        <div style="background: white; border-radius: 10px; padding: 20px; margin-bottom: 16px;">
+                            <div style="font-weight: 700; color: var(--dark-crust); margin-bottom: 12px; font-size: 1.1rem;" id="todayAction">Today's Action:</div>
+                            <div id="actionDescription" style="line-height: 1.6;"></div>
+                        </div>
+
+                        <div style="background: var(--wheat); border-radius: 10px; padding: 16px;">
+                            <div style="font-weight: 700; color: var(--dark-crust); margin-bottom: 8px;">Next Milestone:</div>
+                            <div id="nextMilestone" style="line-height: 1.6;"></div>
+                        </div>
+
+                        <div style="margin-top: 20px; background: rgba(139, 111, 71, 0.1); border-radius: 10px; height: 12px; overflow: hidden;">
+                            <div id="progressBar" style="background: linear-gradient(90deg, var(--crust) 0%, var(--active) 100%); height: 100%; transition: width 0.5s ease; border-radius: 10px;"></div>
+                        </div>
+                        <div style="text-align: center; margin-top: 8px; font-size: 0.9rem; color: var(--crust); font-weight: 600;" id="progressPercent">0% Complete</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">🌾</span> Creating Your Starter (Ben Starr's Method — 14 Days)</h2>
+                <p style="margin-bottom: 20px;">The "lazy" method — minimal effort, maximum success. You'll cultivate wild yeast from your flour and environment over two weeks with very few feedings.</p>
+
+                <div class="step">
+                    <span class="day-label">Day 1: Initial Mix</span>
+                    <p><span class="step-number">1</span> In a quart-sized container, combine:</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>113g (4oz) filtered or purified water</strong><br><strong>113g (4oz) flour</strong> (any type — whole wheat, rye, or all-purpose)</p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Stir very well. Scrape down and wipe the sides clean with paper towel (reduces mold risk). Cover loosely (NOT airtight!). Leave at room temp.</p>
+                </div>
+
+                <div class="step">
+                    <span class="day-label">Days 2–7: Just Wait!</span>
+                    <p><span class="step-number">2</span> <strong>Do nothing!</strong> Just let it sit until you see liquid gathering on top (hooch).</p>
+                    <p style="margin-left: 40px; margin-top: 8px;">This might happen before Day 7 (proceed early if so) or take the full week. Be patient — this is the "lazy" part!</p>
+                </div>
+
+                <div class="step">
+                    <span class="day-label">Day 8: First Feeding</span>
+                    <p><span class="step-number">3</span> Stir well and discard at least half. Add:</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>113g (4oz) filtered water</strong><br><strong>113g (4oz) flour</strong> (same type, or switch to white/AP if you started with whole grain)</p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Stir well, cover loosely, rest 2 days at room temp.</p>
+                    <div id="reminderWidget_8"></div>
+                </div>
+
+                <div class="step">
+                    <span class="day-label">Day 10: Second Feeding</span>
+                    <p><span class="step-number">4</span> Stir well, discard at least half. Add:</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>113g (4oz) water + 113g (4oz) flour</strong></p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Stir well, cover loosely, rest 2 days.</p>
+                    <div id="reminderWidget_10"></div>
+                </div>
+
+                <div class="step">
+                    <span class="day-label">Day 12: Third Feeding</span>
+                    <p><span class="step-number">5</span> Stir well, discard at least half. Add:</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>113g (4oz) water + 113g (4oz) flour</strong></p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Stir well, cover loosely, rest 2 days.</p>
+                    <div id="reminderWidget_12"></div>
+                </div>
+
+                <div class="step">
+                    <span class="day-label">Day 14: Ready to Bake!</span>
+                    <p><span class="step-number">6</span> Your starter should be ready! Test it:</p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Mix a small batch of dough. If it doubles in 24 hours or less, you're ready to bake!</p>
+                    <p style="margin-left: 40px; margin-top: 8px;">If not, do 2–3 more feedings every 24 hours and test again.</p>
+                    <div id="reminderWidget_14"></div>
+                </div>
+
+                <div class="tip">
+                    <strong>💡 Pro Tips:</strong>
+                    <ul>
+                        <li><strong>Use filtered/purified water</strong> — chlorine can kill yeast</li>
+                        <li><strong>If mold appears:</strong> Try adding 2 drops of white vinegar to the initial mix, or buy starter online</li>
+                        <li><strong>Warmer homes (above 80°F):</strong> May need 24-hour feeding cycles instead of 48-hour</li>
+                        <li><strong>Hooch (liquid on top):</strong> Stir it back in — don't pour it off</li>
+                        <li><strong>Clear container:</strong> Helps you see bubble activity</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">✓</span> Is My Starter Ready to Bake?</h2>
+                <div class="grid">
+                    <div class="metric">
+                        <span class="metric-value">2x</span>
+                        <span class="metric-label">Doubles in Size</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value">≤24h</span>
+                        <span class="metric-label">Doubling Time</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value">Float</span>
+                        <span class="metric-label">Water Test Passes</span>
+                    </div>
+                </div>
+                <p><strong>The Test:</strong> Mix a small batch of dough using your starter. If it doubles in 24 hours or less at room temperature, your starter is mature and ready!</p>
+                <p style="margin-top: 12px;"><strong>Float Test:</strong> Drop a spoonful of starter in water. If it floats, it's full of gas and ready to leaven bread!</p>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">🏠</span> Maintaining Your Mature Starter</h2>
+                <p>Once your starter is mature (passing the 24-hour doubling test):</p>
+
+                <div class="step">
+                    <span class="day-label">Moving to the Fridge (Recommended)</span>
+                    <p><span class="step-number">1</span> Give it a large feeding: <strong>340g (12oz) flour + 340g (12oz) water</strong></p>
+                    <p style="margin-left: 40px; margin-top: 8px;">Leave on counter for several hours until bubbly, then refrigerate.</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>Feed only when you get low on starter</strong> — even if that's every few months!</p>
+                </div>
+
+                <div class="tip">
+                    <strong>⚠️ Important Ben Starr Rule:</strong>
+                    <p><strong>NEVER pour off hooch from refrigerated starter!</strong> Always stir it back in before measuring or feeding. Hooch contains flavor and beneficial acids.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- FEED & MAINTAIN TAB -->
+        <div id="feed" class="content">
+            <div class="card">
+                <h2><span class="icon">🍽️</span> Feeding Your Starter</h2>
+
+                <h3>Daily Feeding (Active Use)</h3>
+                <p>If you're baking regularly or keeping your starter on the counter:</p>
+                <div class="step">
+                    <p><span class="step-number">1</span> Remove and save some starter for baking (if needed), or discard about 80% of it</p>
+                </div>
+                <div class="step">
+                    <p><span class="step-number">2</span> To remaining starter, add equal parts flour and water by weight</p>
+                    <p style="margin-left: 40px; margin-top: 8px;"><strong>Example:</strong> Keep 20g starter + add 100g flour + 100g water = 220g total</p>
+                </div>
+                <div class="step">
+                    <p><span class="step-number">3</span> Mix thoroughly, cover loosely, leave at room temp for 4–12 hours until peak</p>
+                </div>
+
+                <h3>Weekly Feeding (Refrigerated Storage)</h3>
+                <p>To slow things down and feed just once a week:</p>
+                <div class="step">
+                    <p><span class="step-number">1</span> Feed your starter as normal (discard + add flour + water)</p>
+                </div>
+                <div class="step">
+                    <p><span class="step-number">2</span> Let it sit at room temp for 30–60 minutes to get started</p>
+                </div>
+                <div class="step">
+                    <p><span class="step-number">3</span> Cover and refrigerate. Feed again in 5–7 days</p>
+                </div>
+
+                <div class="tip">
+                    <strong>⚡ Quick Reference — Feeding Ratios:</strong>
+                    <ul>
+                        <li><strong>1:1:1</strong> (20g starter : 20g flour : 20g water) — Fastest fermentation, good for quick builds</li>
+                        <li><strong>1:5:5</strong> (20g starter : 100g flour : 100g water) — Standard feeding, what most recipes assume</li>
+                        <li><strong>1:10:10</strong> (10g starter : 100g flour : 100g water) — Slower fermentation, extends time between feedings</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📊</span> Track Your Feeding</h2>
+                <input type="datetime-local" id="feedTime" />
+                <input type="number" id="starterAmount" placeholder="Starter kept (g)" />
+                <input type="number" id="flourAmount" placeholder="Flour added (g)" />
+                <input type="number" id="waterAmount" placeholder="Water added (g)" />
+                <textarea id="observations" placeholder="Observations (smell, activity, appearance...)"></textarea>
+                <button onclick="logFeeding()">Log Feeding</button>
+
+                <div class="observation-log" id="feedingLog">
+                    <p style="color: var(--crust); text-align: center;">No feedings logged yet. Start tracking above!</p>
+                </div>
+
+                <div style="margin-top: 20px;">
+                    <button onclick="downloadFeedingLog()" style="background: var(--crust); font-size: 0.9rem; padding: 10px 20px;">📥 Download Log History</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📝</span> Quick Activity Log</h2>
+                <p style="margin-bottom: 16px;">Log any starter observation or activity (not just feedings):</p>
+
+                <select id="activityType" style="margin-bottom: 12px;">
+                    <option value="observation">General Observation</option>
+                    <option value="feeding">Feeding</option>
+                    <option value="milestone">Milestone</option>
+                    <option value="issue">Issue/Problem</option>
+                    <option value="success">Success/Win!</option>
+                </select>
+
+                <textarea id="quickNote" placeholder="What did you notice? (e.g., 'Lots of bubbles today!', 'Hooch appeared', 'Smells like yogurt')" rows="3"></textarea>
+
+                <button onclick="logActivity()">Add to Activity Log</button>
+
+                <div class="observation-log" id="activityLog" style="margin-top: 16px; max-height: 400px;">
+                    <p style="color: var(--crust); text-align: center;">No activities logged yet.</p>
+                </div>
+
+                <div style="margin-top: 12px;">
+                    <button onclick="downloadActivityLog()" style="background: var(--crust); font-size: 0.9rem; padding: 10px 20px;">📥 Download Activity Log</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCHEDULE TAB -->
+        <div id="schedule" class="content">
+            <div class="card">
+                <h2><span class="icon">⏰</span> Feeding Schedule Calculator</h2>
+                <p>Plan your next feeding based on when you want to bake:</p>
+
+                <label style="display: block; margin-top: 20px; font-weight: 600;">When do you want to bake?</label>
+                <input type="datetime-local" id="bakeTime" />
+
+                <label style="display: block; margin-top: 20px; font-weight: 600;">Typical time for your starter to peak after feeding:</label>
+                <select id="peakTime">
+                    <option value="4">4 hours</option>
+                    <option value="5">5 hours</option>
+                    <option value="6">6 hours</option>
+                    <option value="7">7 hours</option>
+                    <option value="8" selected>8 hours</option>
+                    <option value="10">10 hours</option>
+                    <option value="12">12 hours</option>
+                </select>
+
+                <button onclick="calculateSchedule()" style="margin-top: 20px;">Calculate Feed Times</button>
+
+                <div id="scheduleResult" style="margin-top: 30px;"></div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">⏱️</span> Feeding Timer</h2>
+                <p>Set a timer to remind yourself when your starter should be ready:</p>
+
+                <input type="number" id="timerHours" placeholder="Hours" min="0" max="24" style="width: calc(50% - 8px); display: inline-block; margin-right: 8px;" />
+                <input type="number" id="timerMinutes" placeholder="Minutes" min="0" max="59" style="width: calc(50% - 8px); display: inline-block;" />
+
+                <button onclick="startTimer()" style="margin-top: 16px; margin-right: 10px;">Start Timer</button>
+                <button onclick="stopTimer()" style="background: #888;">Reset</button>
+
+                <div class="timer-display" id="timerDisplay">--:--:--</div>
+                <p id="timerStatus" style="text-align: center; color: var(--crust); font-weight: 600;"></p>
+            </div>
+        </div>
+
+        <!-- TROUBLESHOOTING TAB -->
+        <div id="troubleshoot" class="content">
+            <div class="card">
+                <h2><span class="icon">🔧</span> Common Issues & Solutions</h2>
+
+                <h3>😢 My starter isn't bubbling or growing</h3>
+                <div class="step">
+                    <strong>Possible causes:</strong>
+                    <ul>
+                        <li>Too cold (needs 70–80°F)</li>
+                        <li>Chlorinated water killing yeast</li>
+                        <li>Not enough time (can take 7–14 days)</li>
+                        <li>Weak flour lacking nutrients</li>
+                    </ul>
+                    <strong>Solutions:</strong>
+                    <ul>
+                        <li>Move to warmer spot or use oven with light on</li>
+                        <li>Switch to filtered/bottled/dechlorinated water</li>
+                        <li>Be patient! Keep feeding daily</li>
+                        <li>Add some whole wheat or rye flour for a boost</li>
+                    </ul>
+                </div>
+
+                <h3>👃 Smells like nail polish remover or rubbing alcohol</h3>
+                <div class="step">
+                    <strong>Cause:</strong> Overly hungry starter producing excess acetone
+                    <ul>
+                        <li>Fed too long ago or ratio too lean</li>
+                        <li>Too warm causing very fast fermentation</li>
+                    </ul>
+                    <strong>Solution:</strong>
+                    <ul>
+                        <li>Feed more frequently or use a bigger ratio (1:5:5 instead of 1:1:1)</li>
+                        <li>Smell should improve after 2–3 normal feedings</li>
+                    </ul>
+                </div>
+
+                <h3>💧 Liquid (hooch) on top</h3>
+                <div class="step">
+                    <strong>Cause:</strong> Starter is hungry and separating
+                    <strong>Solution:</strong>
+                    <ul>
+                        <li><strong>Always stir hooch back in</strong> (especially in fridge storage)</li>
+                        <li>Contains beneficial acids and flavor compounds</li>
+                        <li>During first week: signal to do the first feeding (Day 8)</li>
+                        <li>Totally normal, not harmful!</li>
+                    </ul>
+                </div>
+
+                <h3>🌈 Pink, orange, or fuzzy mold</h3>
+                <div class="step">
+                    <strong>Cause:</strong> Contamination from bad bacteria or mold
+                    <strong>Solution:</strong>
+                    <ul>
+                        <li>If you see pink, orange, or fuzzy growth: discard and start over</li>
+                        <li>White film on top is usually just kahm yeast (harmless — scoop off and feed)</li>
+                        <li>Prevent with clean utensils and proper jar hygiene</li>
+                    </ul>
+                </div>
+
+                <h3>📉 Starter was great, now it's sluggish</h3>
+                <div class="step">
+                    <strong>Possible causes:</strong>
+                    <ul>
+                        <li>Temperature dropped</li>
+                        <li>Changed flour brands</li>
+                        <li>Feeding ratio too large (diluting active yeast too much)</li>
+                    </ul>
+                    <strong>Solution:</strong>
+                    <ul>
+                        <li>Do 2–3 feedings at 1:1:1 ratio to rebuild strength</li>
+                        <li>Ensure consistent temperature</li>
+                        <li>Switch back to previous flour if you recently changed</li>
+                    </ul>
+                </div>
+
+                <h3>🥖 Bread isn't rising well even though starter looks active</h3>
+                <div class="step">
+                    <strong>Check these factors:</strong>
+                    <ul>
+                        <li><strong>Timing:</strong> Use starter at peak (passed float test)</li>
+                        <li><strong>Quantity:</strong> Most recipes need 15–20% starter (e.g., 100g for 500g flour)</li>
+                        <li><strong>Temperature:</strong> Dough needs warmth too (75–78°F for bulk fermentation)</li>
+                        <li><strong>Time:</strong> Sourdough is slow — bulk fermentation can take 4–6 hours</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">📚</span> Quick Reference</h2>
+
+                <div class="grid">
+                    <div class="metric">
+                        <span class="metric-value">70–80°F</span>
+                        <span class="metric-label">Ideal Temp</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value">1:5:5</span>
+                        <span class="metric-label">Standard Ratio</span>
+                    </div>
+                    <div class="metric">
+                        <span class="metric-value">12–24h</span>
+                        <span class="metric-label">Discard Uses</span>
+                    </div>
+                </div>
+
+                <div class="tip">
+                    <strong>🥞 Don't Waste Discard!</strong>
+                    <p>Use unfed discard in: pancakes, waffles, crackers, pizza dough, banana bread, biscuits, flatbreads. Search "sourdough discard recipes" for endless options!</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js?v=11"></script>
+</body>
+</html>
